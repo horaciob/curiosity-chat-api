@@ -105,7 +105,7 @@ func (r *ConversationRepository) CountByUser(ctx context.Context, userID string)
 }
 
 func (r *ConversationRepository) UpdateLastMessageAt(ctx context.Context, id string, t time.Time) error {
-	q := `UPDATE conversations SET last_message_at = $1 WHERE id = $2`
+	q := `UPDATE conversations SET last_message_at = GREATEST(last_message_at, $1) WHERE id = $2`
 	_, err := r.db.ExecContext(ctx, q, t, id)
 	return err
 }

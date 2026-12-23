@@ -77,3 +77,34 @@ func TestInternalEventsRequireKeyAndValidJSON(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, send("key", `not json`))
 	assert.Equal(t, http.StatusNoContent, send("key", `{"type":"notification"}`))
 }
+
+// A 429 is written by the limiter itself: without CORS headers the browser hides it from the
+// panel, which then reports a "Network Error" and cannot wait and retry.
+func TestRateLimitedResponsesCarryCORSHeaders(t *testing.T) {
+	r := newTestRouter()
+
+	send := func(method string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, "/health", nil)
+		req.Header.Set("Origin", "http://localhost:3000")
+		if method == http.MethodOptions {
+			req.Header.Set("Access-Control-Request-Method", http.MethodGet)
+		}
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		return w
+	}
+
+	// Preflights do not use up the limit…
+	for range 100 {
+		assert.NotEqual(t, http.StatusTooManyRequests, send(http.MethodOptions).Code)
+	}
+	// …and once it is used up, the refusal is readable from the browser.
+	for range 100 {
+		if w := send(http.MethodGet); w.Code == http.StatusTooManyRequests {
+			assert.NotEmpty(t, w.Header().Get("Access-Control-Allow-Origin"))
+			assert.NotEmpty(t, w.Header().Get("Retry-After"))
+			return
+		}
+	}
+	t.Fatal("the limiter never refused a request")
+}

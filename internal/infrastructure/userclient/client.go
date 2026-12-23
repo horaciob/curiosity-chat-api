@@ -2,7 +2,6 @@
 package userclient
 
 import (
-	"sync"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -11,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -135,7 +135,8 @@ func NewFriendCache(inner interface {
 	return &FriendCache{inner: inner, ttl: ttl, m: map[[2]string]friendEntry{}, now: time.Now}
 }
 
-// AreFriends answers from the cache or asks; errors are not cached.
+// AreFriends answers from the cache or asks. Only "yes" is remembered: caching a "no" kept
+// refusing messages for a while after a friend request had been accepted.
 func (f *FriendCache) AreFriends(ctx context.Context, a, b string) (bool, error) {
 	if a > b {
 		a, b = b, a
@@ -148,7 +149,7 @@ func (f *FriendCache) AreFriends(ctx context.Context, a, b string) (bool, error)
 		return e.friends, nil
 	}
 	friends, err := f.inner.AreFriends(ctx, a, b)
-	if err != nil {
+	if err != nil || !friends {
 		return false, err
 	}
 	f.mu.Lock()

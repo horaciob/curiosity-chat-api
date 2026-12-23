@@ -3,6 +3,7 @@ package ws
 import (
 	"context"
 	"encoding/json"
+	"hash/fnv"
 	"sync"
 	"time"
 
@@ -36,7 +37,7 @@ type IncomingMessage struct {
 	ConversationID string `json:"conversation_id,omitempty"`
 	Content        string `json:"content,omitempty"`
 	POIID          string `json:"poi_id,omitempty"`
-	IsTyping       bool   `json:"is_typing,omitempty"` // for type="typing"
+	IsTyping       bool   `json:"is_typing,omitempty"`    // for type="typing"
 	ShareIntent    string `json:"share_intent,omitempty"` // for type="poi_share"
 }
 
@@ -113,6 +114,10 @@ type Client struct {
 	UserID string
 	Conn   *websocket.Conn
 	Send   chan []byte
+
+	// gone is set once the client was unregistered (its Send channel is closed). Only the
+	// hub's event loop touches it.
+	gone bool
 }
 
 // Hub maintains the set of active WebSocket clients and routes messages.
@@ -122,8 +127,11 @@ type Hub struct {
 	unregister chan *Client
 	broadcast  chan broadcastEnvelope
 	mu         sync.RWMutex
-	cluster    Cluster // optional: fan deliveries and presence out across replicas
+	cluster    Cluster       // optional: fan deliveries and presence out across replicas
 	onSlow     func(*Client) // what to do with a client whose buffer is full
+	// presence serializes a user's presence writes (striped by user, so one slow write
+	// does not hold up everyone else's).
+	presence [64]sync.Mutex
 }
 
 // disconnect closes a client's connection; its read loop then unregisters it.
@@ -201,11 +209,25 @@ func (h *Hub) deliver(userID string, payload []byte) {
 	h.broadcast <- broadcastEnvelope{targetUserID: userID, payload: payload}
 }
 
-func (h *Hub) clusterPresence(userID string, online bool) {
+// syncPresence publishes whether this replica holds connections for userID. It reads the
+// state when it writes rather than when it was called: a quick reconnect starts an
+// "offline" and an "online" write at once, and in the wrong order the user would look
+// offline (and get pushes with the app open) until the next refresh.
+func (h *Hub) syncPresence(userID string) {
 	if h.cluster == nil {
 		return
 	}
 	go func() {
+		f := fnv.New32a()
+		_, _ = f.Write([]byte(userID))
+		mu := &h.presence[f.Sum32()%uint32(len(h.presence))]
+		mu.Lock()
+		defer mu.Unlock()
+
+		h.mu.RLock()
+		online := len(h.clients[userID]) > 0
+		h.mu.RUnlock()
+
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
 		if online {
@@ -232,6 +254,12 @@ func (h *Hub) Run() {
 	for {
 		select {
 		case client := <-h.register:
+			// Two channels: a connection that opens and drops at once can have its
+			// unregister picked first. Adding it now would keep a closed Send channel
+			// around, and the next delivery to it would panic and take the server down.
+			if client.gone {
+				continue
+			}
 			h.mu.Lock()
 			first := h.clients[client.UserID] == nil
 			if first {
@@ -240,10 +268,14 @@ func (h *Hub) Run() {
 			h.clients[client.UserID][client] = true
 			h.mu.Unlock()
 			if first {
-				h.clusterPresence(client.UserID, true)
+				h.syncPresence(client.UserID)
 			}
 
 		case client := <-h.unregister:
+			if client.gone {
+				continue
+			}
+			client.gone = true
 			h.mu.Lock()
 			last := false
 			if conns, ok := h.clients[client.UserID]; ok {
@@ -256,7 +288,7 @@ func (h *Hub) Run() {
 			h.mu.Unlock()
 			close(client.Send)
 			if last {
-				h.clusterPresence(client.UserID, false)
+				h.syncPresence(client.UserID)
 			}
 
 		case env := <-h.broadcast:

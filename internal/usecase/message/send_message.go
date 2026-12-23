@@ -2,6 +2,7 @@ package message
 
 import (
 	"context"
+	"unicode/utf8"
 
 	"github.com/horaciobranciforte/curiosity-chat-api/internal/domain/entity"
 	domerrors "github.com/horaciobranciforte/curiosity-chat-api/internal/domain/errors"
@@ -119,7 +120,7 @@ func (uc *SendMessage) Execute(ctx context.Context, conversationID, senderID str
 		if in.Content == "" {
 			return nil, apperror.Validation("content is required for text messages", domerrors.ErrInvalidMessageType)
 		}
-		if len(in.Content) > MaxMessageContentLength {
+		if utf8.RuneCountInString(in.Content) > MaxMessageContentLength {
 			return nil, apperror.Validation("content exceeds maximum length", domerrors.ErrInvalidMessageType)
 		}
 		msg = entity.NewTextMessage(conversationID, senderID, in.Content)
@@ -127,7 +128,7 @@ func (uc *SendMessage) Execute(ctx context.Context, conversationID, senderID str
 		if err := apperror.ValidateUUID(in.POIID, "poi_id", domerrors.ErrInvalidMessageType); err != nil {
 			return nil, err
 		}
-		if in.Content != "" && len(in.Content) > MaxPOITitleLength {
+		if in.Content != "" && utf8.RuneCountInString(in.Content) > MaxPOITitleLength {
 			return nil, apperror.Validation("poi title exceeds maximum length", domerrors.ErrInvalidMessageType)
 		}
 		if in.ShareIntent != "" {
@@ -155,12 +156,13 @@ func (uc *SendMessage) Execute(ctx context.Context, conversationID, senderID str
 		return nil, apperror.Internal("failed to save message", err)
 	}
 
+	// The message is saved. Failing now would tell the sender it was not sent, and their
+	// retry would post it twice; a stale position in the conversation list is the lesser evil.
 	if err := uc.convRepo.UpdateLastMessageAt(ctx, conversationID, msg.CreatedAt); err != nil {
 		logger.Error("[SEND_MESSAGE] Failed to update conversation",
 			zap.String("conversation_id", conversationID),
 			zap.Error(err),
 		)
-		return nil, apperror.Internal("failed to update conversation", err)
 	}
 
 	logger.Info("[SEND_MESSAGE] Message sent successfully",

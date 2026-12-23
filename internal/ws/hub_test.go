@@ -312,7 +312,6 @@ func TestHubSlowClientDropMessage(t *testing.T) {
 	}
 }
 
-
 func TestASlowClientIsDisconnectedNotSilentlyStarved(t *testing.T) {
 	hub := NewHub()
 	kicked := make(chan *Client, 1)
@@ -339,4 +338,28 @@ func TestASlowClientIsDisconnectedNotSilentlyStarved(t *testing.T) {
 func TestDisconnectIgnoresAClientWithoutAConnection(t *testing.T) {
 	disconnect(&Client{Conn: &websocket.Conn{}}) // must not panic
 	disconnect(&Client{})
+}
+
+// A connection that opens and drops at once can have its unregister handled first. The late
+// register must not bring back a client whose Send channel is closed.
+func TestARegisterAfterItsUnregisterIsIgnored(t *testing.T) {
+	hub := NewHub()
+	client := &Client{UserID: "u", Send: make(chan []byte, 1)}
+	go hub.Run()
+
+	hub.Unregister(client)
+	assert.Eventually(t, func() bool {
+		select {
+		case _, open := <-client.Send:
+			return !open
+		default:
+			return false
+		}
+	}, time.Second, time.Millisecond)
+	hub.Register(client)
+	time.Sleep(20 * time.Millisecond)
+	assert.False(t, hub.IsOnline("u"))
+	hub.BroadcastRaw("u", []byte("{}")) // used to panic: send on closed channel
+	hub.Unregister(client)              // and a second unregister must not close Send again
+	time.Sleep(20 * time.Millisecond)
 }

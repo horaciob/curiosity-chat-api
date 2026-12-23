@@ -68,3 +68,18 @@ func TestFriendCacheDoesNotCacheErrors(t *testing.T) {
 	_, _ = cache.AreFriends(context.Background(), "a", "b")
 	assert.Equal(t, 2, inner.calls)
 }
+
+// Someone whose request was just accepted can write at once.
+func TestFriendCacheDoesNotRememberNotFriends(t *testing.T) {
+	inner := &countingFriends{answer: false}
+	cache := NewFriendCache(inner, time.Minute)
+
+	ok, err := cache.AreFriends(context.Background(), "a", "b")
+	require.NoError(t, err)
+	assert.False(t, ok)
+
+	inner.answer = true
+	ok, err = cache.AreFriends(context.Background(), "a", "b")
+	require.NoError(t, err)
+	assert.True(t, ok)
+}

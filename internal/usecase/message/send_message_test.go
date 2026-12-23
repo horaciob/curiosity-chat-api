@@ -3,6 +3,7 @@ package message
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -228,10 +229,31 @@ func TestSendMessageUpdateLastMessageAtFails(t *testing.T) {
 	msgRepo.On("Create", ctx, mock.AnythingOfType("*entity.Message")).Return(nil)
 	convRepo.On("UpdateLastMessageAt", ctx, conv.ID, mock.Anything).Return(errors.New("db error"))
 
-	_, err := uc.Execute(ctx, conv.ID, senderID, SendMessageInput{Type: "text", Content: "hi"})
+	msg, err := uc.Execute(ctx, conv.ID, senderID, SendMessageInput{Type: "text", Content: "hi"})
 
+	require.NoError(t, err, "the message is saved: an error would make the sender post it twice")
+	assert.Equal(t, "hi", *msg.Content)
+}
+
+// The limit is in characters, as documented: accents and emoji are several bytes each.
+func TestSendMessageLimitCountsCharactersNotBytes(t *testing.T) {
+	msgRepo := new(mocks.MessageRepositoryMock)
+	convRepo := new(mocks.ConversationRepositoryMock)
+	uc := NewSendMessage(msgRepo, convRepo)
+
+	ctx := context.Background()
+	senderID := uuid.New().String()
+	conv := makeConv(senderID, uuid.New().String())
+
+	convRepo.On("GetByID", ctx, conv.ID).Return(conv, nil)
+	msgRepo.On("Create", ctx, mock.AnythingOfType("*entity.Message")).Return(nil)
+	convRepo.On("UpdateLastMessageAt", ctx, conv.ID, mock.Anything).Return(nil)
+
+	_, err := uc.Execute(ctx, conv.ID, senderID, SendMessageInput{Type: "text", Content: strings.Repeat("ñ", MaxMessageContentLength)})
+	require.NoError(t, err)
+
+	_, err = uc.Execute(ctx, conv.ID, senderID, SendMessageInput{Type: "text", Content: strings.Repeat("ñ", MaxMessageContentLength+1)})
 	require.Error(t, err)
-	assert.Contains(t, err.Error(), "failed to update conversation")
 }
 
 func TestSendMessageContentTooLong(t *testing.T) {

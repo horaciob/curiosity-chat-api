@@ -57,7 +57,7 @@ func (r *MessageRepository) ListByConversation(ctx context.Context, conversation
 	q := `SELECT id, conversation_id, sender_id, type, content, poi_id, share_intent, status, created_at
 	      FROM messages
 	      WHERE conversation_id = $1
-	      ORDER BY created_at DESC
+	      ORDER BY created_at DESC, id DESC
 	      LIMIT $2 OFFSET $3`
 	var rows []messageRow
 	if err := r.db.SelectContext(ctx, &rows, q, conversationID, limit, offset); err != nil {
@@ -71,7 +71,9 @@ func (r *MessageRepository) ListByConversation(ctx context.Context, conversation
 }
 
 func (r *MessageRepository) UpdateStatus(ctx context.Context, messageID, status string) error {
-	q := `UPDATE messages SET status = $1 WHERE id = $2`
+	// "read" is final: the recipient can read a message before its "delivered" is recorded,
+	// and going back would make it count as unread again.
+	q := `UPDATE messages SET status = $1 WHERE id = $2 AND status <> 'read'`
 	_, err := r.db.ExecContext(ctx, q, status, messageID)
 	return err
 }
@@ -137,7 +139,7 @@ func (r *MessageRepository) LastMessagePreviews(ctx context.Context, conversatio
 	q, args, err := sqlx.In(`SELECT DISTINCT ON (conversation_id) conversation_id, type, COALESCE(content, '') AS content
 	      FROM messages
 	      WHERE conversation_id IN (?)
-	      ORDER BY conversation_id, created_at DESC`, conversationIDs)
+	      ORDER BY conversation_id, created_at DESC, id DESC`, conversationIDs)
 	if err != nil {
 		return nil, err
 	}

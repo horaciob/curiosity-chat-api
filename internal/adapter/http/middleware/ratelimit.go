@@ -160,6 +160,8 @@ func (rl *RateLimiter) Middleware(next http.Handler) http.Handler {
 
 		if !limiter.Allow() {
 			w.Header().Set("Content-Type", "application/json")
+			// The bucket refills continuously: one second is enough for more requests.
+			w.Header().Set("Retry-After", "1")
 			w.WriteHeader(http.StatusTooManyRequests)
 			json.NewEncoder(w).Encode(map[string]string{
 				"error": "rate limit exceeded - too many requests",

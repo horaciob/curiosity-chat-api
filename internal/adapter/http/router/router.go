@@ -41,12 +41,10 @@ func NewRouter(
 	}
 	r.Use(custommiddleware.TrustedRealIP(trusted))
 	r.Use(custommiddleware.Metrics)
-	// Compression wraps the response writer, which a WebSocket upgrade cannot go through.
-	r.Use(custommiddleware.SkipForWebSocket(chimiddleware.Compress(5, "application/json", "application/vnd.api+json")))
-	r.Use(custommiddleware.NewRateLimiter(custommiddleware.DefaultRateLimiterConfig()).Middleware)
-	r.Use(chimiddleware.Logger)
-	r.Use(chimiddleware.Recoverer)
-
+	// Above everything that can answer on its own. A 429, a 413 or a recovered panic without
+	// CORS headers reaches the browser as an opaque "Network Error", and preflights must not
+	// use up the caller's rate limit.
+	//
 	// CORS middleware with logging
 	r.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -68,7 +66,14 @@ func NewRouter(
 		AllowedOrigins: allowedOrigins,
 		AllowedMethods: []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete, http.MethodOptions},
 		AllowedHeaders: []string{"Accept", "Authorization", "Content-Type", "X-Internal-Key"},
+		ExposedHeaders: []string{"Retry-After"},
 	}))
+
+	// Compression wraps the response writer, which a WebSocket upgrade cannot go through.
+	r.Use(custommiddleware.SkipForWebSocket(chimiddleware.Compress(5, "application/json", "application/vnd.api+json")))
+	r.Use(custommiddleware.NewRateLimiter(custommiddleware.DefaultRateLimiterConfig()).Middleware)
+	r.Use(chimiddleware.Logger)
+	r.Use(chimiddleware.Recoverer)
 
 	// Swagger UI
 	r.Get("/swagger/doc.json", swaggerDocHandler)
