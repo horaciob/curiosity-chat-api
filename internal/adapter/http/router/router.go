@@ -2,12 +2,13 @@ package router
 
 import (
 	"fmt"
+	"net/http"
+	"os"
+
 	"github.com/horaciobranciforte/curiosity-chat-api/internal/infrastructure/internalkeys"
 	"github.com/horaciobranciforte/curiosity-chat-api/internal/infrastructure/requestid"
 	"github.com/horaciobranciforte/curiosity-chat-api/internal/infrastructure/telemetry"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
-	"net/http"
-	"os"
 
 	"github.com/go-chi/chi/v5"
 	chimiddleware "github.com/go-chi/chi/v5/middleware"

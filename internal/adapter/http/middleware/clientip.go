@@ -3,6 +3,7 @@ package middleware
 import (
 	"net"
 	"net/http"
+	"slices"
 	"strings"
 )
 
@@ -10,7 +11,7 @@ import (
 // load balancers in front of this service. Empty means nobody is trusted.
 func ParseTrustedProxies(spec string) ([]*net.IPNet, error) {
 	var out []*net.IPNet
-	for _, part := range strings.Split(spec, ",") {
+	for part := range strings.SplitSeq(spec, ",") {
 		part = strings.TrimSpace(part)
 		if part == "" {
 			continue
@@ -65,8 +66,8 @@ func TrustedRealIP(trusted []*net.IPNet) func(http.Handler) http.Handler {
 func clientFromHeaders(r *http.Request, isTrusted func(net.IP) bool) string {
 	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
 		hops := strings.Split(xff, ",")
-		for i := len(hops) - 1; i >= 0; i-- {
-			ip := net.ParseIP(strings.TrimSpace(hops[i]))
+		for _, hop := range slices.Backward(hops) {
+			ip := net.ParseIP(strings.TrimSpace(hop))
 			if ip == nil {
 				return ""
 			}

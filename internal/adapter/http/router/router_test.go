@@ -1,12 +1,13 @@
 package router
 
 import (
-	"github.com/horaciobranciforte/curiosity-chat-api/internal/infrastructure/internalkeys"
 	"net/http"
 	"net/http/httptest"
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/horaciobranciforte/curiosity-chat-api/internal/infrastructure/internalkeys"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/horaciobranciforte/curiosity-chat-api/internal/adapter/http/handler"

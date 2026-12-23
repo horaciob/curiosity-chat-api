@@ -36,7 +36,7 @@ func Parse(legacyKey, named string) (*Set, error) {
 	if legacyKey != "" {
 		s.keys = append(s.keys, entry{caller: LegacyCaller, key: []byte(legacyKey)})
 	}
-	for _, pair := range strings.Split(named, ",") {
+	for pair := range strings.SplitSeq(named, ",") {
 		pair = strings.TrimSpace(pair)
 		if pair == "" {
 			continue

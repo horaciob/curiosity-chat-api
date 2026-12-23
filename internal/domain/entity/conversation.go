@@ -4,7 +4,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/google/uuid"
+	"uuid"
 )
 
 // ErrNotParticipant is returned when a user is not a participant in the conversation

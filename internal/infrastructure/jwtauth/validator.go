@@ -5,8 +5,9 @@ package jwtauth
 
 import (
 	"errors"
-	"github.com/horaciobranciforte/curiosity-chat-api/internal/infrastructure/jwks"
 	"time"
+
+	"github.com/horaciobranciforte/curiosity-chat-api/internal/infrastructure/jwks"
 
 	"github.com/golang-jwt/jwt/v5"
 )

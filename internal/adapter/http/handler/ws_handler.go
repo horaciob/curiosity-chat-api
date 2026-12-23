@@ -3,9 +3,10 @@ package handler
 import (
 	"context"
 	"encoding/json"
-	"golang.org/x/time/rate"
 	"net/http"
 	"time"
+
+	"golang.org/x/time/rate"
 
 	"github.com/gorilla/websocket"
 	"github.com/horaciobranciforte/curiosity-chat-api/internal/adapter/http/middleware"

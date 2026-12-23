@@ -22,7 +22,7 @@ jobs:
           go-version-file: go.mod
       - uses: golangci/golangci-lint-action@v8
         with:
-          version: v2.13.2
+          version: v2.16.0
           # Existing code predates the linter: fail only on issues a change introduces.
           only-new-issues: true
 

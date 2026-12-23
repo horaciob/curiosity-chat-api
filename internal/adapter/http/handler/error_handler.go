@@ -12,8 +12,7 @@ import (
 
 // handleUseCaseError maps an apperror.Error to the appropriate HTTP response.
 func handleUseCaseError(w http.ResponseWriter, err error) {
-	var appErr *apperror.Error
-	if errors.As(err, &appErr) {
+	if appErr, ok := errors.AsType[*apperror.Error](err); ok {
 		title := httpTitle(appErr.HTTPStatus())
 
 		// Log 403 Forbidden responses with detailed context

@@ -10,12 +10,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/horaciobranciforte/curiosity-chat-api/internal/infrastructure/internalkeys"
-	"github.com/horaciobranciforte/curiosity-chat-api/internal/infrastructure/jwks"
-	"github.com/horaciobranciforte/curiosity-chat-api/internal/infrastructure/telemetry"
 	"net/http"
 	"os"
 	"time"
+
+	"github.com/horaciobranciforte/curiosity-chat-api/internal/infrastructure/internalkeys"
+	"github.com/horaciobranciforte/curiosity-chat-api/internal/infrastructure/jwks"
+	"github.com/horaciobranciforte/curiosity-chat-api/internal/infrastructure/telemetry"
 
 	"github.com/jmoiron/sqlx"
 	"go.uber.org/zap"

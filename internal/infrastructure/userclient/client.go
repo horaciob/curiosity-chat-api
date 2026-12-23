@@ -6,12 +6,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/horaciobranciforte/curiosity-chat-api/internal/infrastructure/requestid"
 	"net/http"
 	"net/url"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/horaciobranciforte/curiosity-chat-api/internal/infrastructure/requestid"
 )
 
 // Client talks to user-api with the shared internal key.

@@ -100,7 +100,6 @@ func (rl *RateLimiter) getLimiter(identifier string) *rate.Limiter {
 	return v.limiter
 }
 
-
 // splitAndTrim splits a string by separator and trims whitespace from each part.
 func splitAndTrim(s, sep string) []string {
 	parts := []string{}

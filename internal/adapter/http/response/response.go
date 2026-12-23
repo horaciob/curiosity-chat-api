@@ -39,7 +39,7 @@ func ParsePagination(q url.Values, defaultLimit, maxLimit int) PaginationParams 
 }
 
 // Success writes a 200 JSON:API response with a single resource.
-func Success(w http.ResponseWriter, model interface{}) {
+func Success(w http.ResponseWriter, model any) {
 	w.Header().Set("Content-Type", jsonapi.MediaType)
 	w.WriteHeader(http.StatusOK)
 	if err := jsonapi.MarshalPayload(w, model); err != nil {
@@ -48,7 +48,7 @@ func Success(w http.ResponseWriter, model interface{}) {
 }
 
 // Created writes a 201 JSON:API response with a single resource.
-func Created(w http.ResponseWriter, model interface{}) {
+func Created(w http.ResponseWriter, model any) {
 	w.Header().Set("Content-Type", jsonapi.MediaType)
 	w.WriteHeader(http.StatusCreated)
 	if err := jsonapi.MarshalPayload(w, model); err != nil {
@@ -57,7 +57,7 @@ func Created(w http.ResponseWriter, model interface{}) {
 }
 
 // Collection writes a 200 JSON:API paginated collection response.
-func Collection(w http.ResponseWriter, models interface{}, total, limit, offset int, baseURL string) {
+func Collection(w http.ResponseWriter, models any, total, limit, offset int, baseURL string) {
 	w.Header().Set("Content-Type", jsonapi.MediaType)
 	w.WriteHeader(http.StatusOK)
 
@@ -86,10 +86,7 @@ func Collection(w http.ResponseWriter, models interface{}, total, limit, offset 
 		"first": first,
 	}
 	if offset > 0 {
-		prevOffset := offset - limit
-		if prevOffset < 0 {
-			prevOffset = 0
-		}
+		prevOffset := max(offset-limit, 0)
 		prev := fmt.Sprintf("%s?page[limit]=%d&page[offset]=%d", baseURL, limit, prevOffset)
 		(*many.Links)["prev"] = prev
 	}
@@ -120,7 +117,7 @@ func Error(w http.ResponseWriter, statusCode int, title, detail string) {
 }
 
 // JSON writes a plain JSON response.
-func JSON(w http.ResponseWriter, statusCode int, data interface{}) {
+func JSON(w http.ResponseWriter, statusCode int, data any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(statusCode)
 	_ = json.NewEncoder(w).Encode(data)

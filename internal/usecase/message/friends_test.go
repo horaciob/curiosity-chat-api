@@ -5,7 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/google/uuid"
+	"uuid"
+
 	"github.com/horaciobranciforte/curiosity-chat-api/internal/pkg/apperror"
 	"github.com/horaciobranciforte/curiosity-chat-api/test/mocks"
 	"github.com/stretchr/testify/assert"

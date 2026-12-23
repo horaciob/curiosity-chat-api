@@ -46,7 +46,7 @@ func TestFriendCacheAsksOncePerPairUntilItExpires(t *testing.T) {
 	now := time.Now()
 	cache.now = func() time.Time { return now }
 
-	for i := 0; i < 3; i++ {
+	for range 3 {
 		ok, err := cache.AreFriends(context.Background(), "a", "b")
 		require.NoError(t, err)
 		assert.True(t, ok)

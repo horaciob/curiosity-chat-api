@@ -77,7 +77,7 @@ func TestUnknownKidRefetchesButIsRateLimited(t *testing.T) {
 	k, _ := New("", ks.srv.URL)
 	require.NoError(t, k.Refresh(context.Background()))
 
-	for i := 0; i < 5; i++ {
+	for range 5 {
 		_, err := parse(k, ks.sign(t, "made-up"))
 		assert.Error(t, err)
 	}

@@ -9,8 +9,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"uuid"
+
 	"github.com/go-chi/chi/v5"
-	"github.com/google/uuid"
 	"github.com/horaciobranciforte/curiosity-chat-api/internal/domain/entity"
 	"github.com/horaciobranciforte/curiosity-chat-api/internal/pkg/apperror"
 	"github.com/horaciobranciforte/curiosity-chat-api/internal/usecase/message"

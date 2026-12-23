@@ -9,7 +9,7 @@ import (
 
 // decodeRequestBody decodes JSON from request body with size limit checking.
 // Returns true if successful, false if an error response was written.
-func decodeRequestBody(w http.ResponseWriter, r *http.Request, dst interface{}) bool {
+func decodeRequestBody(w http.ResponseWriter, r *http.Request, dst any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, response.MaxRequestBodySize)
 	defer r.Body.Close()
 
@@ -25,7 +25,7 @@ func decodeRequestBody(w http.ResponseWriter, r *http.Request, dst interface{}) 
 }
 
 // decodeAttributes reads a JSON:API document and decodes data.attributes into dst.
-func decodeAttributes(w http.ResponseWriter, r *http.Request, dst interface{}) bool {
+func decodeAttributes(w http.ResponseWriter, r *http.Request, dst any) bool {
 	var doc struct {
 		Data struct {
 			Attributes json.RawMessage `json:"attributes"`

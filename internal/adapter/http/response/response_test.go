@@ -8,8 +8,9 @@ import (
 	"testing"
 	"time"
 
+	"uuid"
+
 	"github.com/google/jsonapi"
-	"github.com/google/uuid"
 	"github.com/horaciobranciforte/curiosity-chat-api/internal/domain/entity"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -293,7 +294,7 @@ func TestJSONWritesPlainJSONResponse(t *testing.T) {
 
 func TestJSONWithDifferentStatusCodes(t *testing.T) {
 	w := httptest.NewRecorder()
-	data := map[string]interface{}{"count": 42}
+	data := map[string]any{"count": 42}
 
 	JSON(w, http.StatusCreated, data)
 

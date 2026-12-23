@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"strings"
 )
 
 // Config holds all application configuration.
@@ -65,14 +66,14 @@ func getAllowedOrigins() []string {
 func splitAndTrim(s, sep string) []string {
 	var result []string
 	for _, part := range splitString(s, sep) {
-		trimmed := ""
+		var trimmed strings.Builder
 		for i := 0; i < len(part); i++ {
 			if part[i] != ' ' && part[i] != '\t' {
-				trimmed += string(part[i])
+				trimmed.WriteString(string(part[i]))
 			}
 		}
-		if trimmed != "" {
-			result = append(result, trimmed)
+		if trimmed.String() != "" {
+			result = append(result, trimmed.String())
 		}
 	}
 	return result

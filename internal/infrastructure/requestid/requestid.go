@@ -9,9 +9,10 @@
 package requestid
 
 import (
-	"github.com/horaciobranciforte/curiosity-chat-api/internal/infrastructure/telemetry"
 	"net/http"
 	"time"
+
+	"github.com/horaciobranciforte/curiosity-chat-api/internal/infrastructure/telemetry"
 
 	"github.com/go-chi/chi/v5/middleware"
 )

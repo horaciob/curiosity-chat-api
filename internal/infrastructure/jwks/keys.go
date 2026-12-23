@@ -80,7 +80,7 @@ func (k *Keys) Methods() []string {
 }
 
 // Keyfunc is a jwt.Keyfunc.
-func (k *Keys) Keyfunc(t *jwt.Token) (interface{}, error) {
+func (k *Keys) Keyfunc(t *jwt.Token) (any, error) {
 	switch t.Method.(type) {
 	case *jwt.SigningMethodHMAC:
 		if len(k.secret) == 0 {

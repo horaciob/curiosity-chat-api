@@ -28,7 +28,7 @@ func TestRateLimiterAllowsTheBurstThenRefuses(t *testing.T) {
 	h := rl.Middleware(okHandler())
 
 	var allowed, refused int
-	for i := 0; i < 10; i++ {
+	for range 10 {
 		req := httptest.NewRequest(http.MethodGet, "/pois", nil)
 		req.RemoteAddr = "203.0.113.10:1234"
 		rec := httptest.NewRecorder()
@@ -56,7 +56,7 @@ func TestRateLimiterCountsEachClientSeparately(t *testing.T) {
 	h := rl.Middleware(okHandler())
 
 	exhaust := func(ip string) {
-		for i := 0; i < 5; i++ {
+		for range 5 {
 			req := httptest.NewRequest(http.MethodGet, "/pois", nil)
 			req.RemoteAddr = ip + ":1234"
 			h.ServeHTTP(httptest.NewRecorder(), req)
@@ -83,7 +83,7 @@ func TestRateLimiterAnswersWithJSONSoClientsCanReadIt(t *testing.T) {
 	h := rl.Middleware(okHandler())
 
 	var last *httptest.ResponseRecorder
-	for i := 0; i < 5; i++ {
+	for range 5 {
 		req := httptest.NewRequest(http.MethodGet, "/pois", nil)
 		req.RemoteAddr = "203.0.113.30:1234"
 		last = httptest.NewRecorder()

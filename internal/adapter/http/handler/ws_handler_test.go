@@ -9,7 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
+	"uuid"
+
 	"github.com/gorilla/websocket"
 	"github.com/horaciobranciforte/curiosity-chat-api/internal/ws"
 	"github.com/stretchr/testify/assert"

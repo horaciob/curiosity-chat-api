@@ -1,8 +1,9 @@
 package middleware
 
 import (
-	"github.com/horaciobranciforte/curiosity-chat-api/internal/infrastructure/internalkeys"
 	"net/http"
+
+	"github.com/horaciobranciforte/curiosity-chat-api/internal/infrastructure/internalkeys"
 
 	"github.com/horaciobranciforte/curiosity-chat-api/internal/adapter/http/response"
 )
