@@ -83,9 +83,6 @@ func Sync() {
 	}
 }
 
-// Debug logs a debug message.
-func Debug(msg string, fields ...zap.Field) { Log.Debug(msg, fields...) }
-
 // Info logs an info message.
 func Info(msg string, fields ...zap.Field) { Log.Info(msg, fields...) }
 
@@ -94,9 +91,3 @@ func Warn(msg string, fields ...zap.Field) { Log.Warn(msg, fields...) }
 
 // Error logs an error message.
 func Error(msg string, fields ...zap.Field) { Log.Error(msg, fields...) }
-
-// Fatal logs a fatal message and exits.
-func Fatal(msg string, fields ...zap.Field) { Log.Fatal(msg, fields...) }
-
-// With creates a child logger with additional fields.
-func With(fields ...zap.Field) *zap.Logger { return Log.With(fields...) }
