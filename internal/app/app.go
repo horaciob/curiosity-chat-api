@@ -97,7 +97,9 @@ func Build(cfg *config.Config, db *sqlx.DB) *App {
 	// who are offline.
 	userClient := userclient.NewClient(cfg.UserAPIURL, cfg.InternalAPIKey)
 	// Only friends can write to each other; unfriending stops the messages too.
-	friends := userclient.NewFriendCache(userClient, 30*time.Second)
+	// The answer is kept only for a burst of messages: whoever was just blocked must not be
+	// able to go on writing.
+	friends := userclient.NewFriendCache(userClient, 5*time.Second)
 	createConversationUC := conversation.NewCreateConversation(convRepo).WithFriendChecker(friends)
 	sendMessageUC := message.NewSendMessage(msgRepo, convRepo).WithFriendChecker(friends)
 	conversationHandler := handler.NewConversationHandler(
@@ -106,7 +108,7 @@ func Build(cfg *config.Config, db *sqlx.DB) *App {
 	messageHandler := handler.NewMessageHandler(
 		sendMessageUC, getMessagesUC, hub, convRepo, msgRepo).WithChatPusher(userClient)
 	wsHandler := handler.NewWSHandler(
-		hub, sendMessageUC, convRepo, msgRepo, tokens, logger.Log, cfg.AllowedOrigins).WithChatPusher(userClient)
+		hub, sendMessageUC, convRepo, msgRepo, tokens, logger.Log, cfg.AllowedOrigins).WithChatPusher(userClient).WithFriendChecker(friends)
 	internalHandler := handler.NewInternalHandler(hub)
 
 	r := router.NewRouter(

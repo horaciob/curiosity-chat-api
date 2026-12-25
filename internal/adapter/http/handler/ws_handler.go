@@ -62,7 +62,25 @@ type WSHandler struct {
 	jwtValidator  middleware.TokenValidator
 	logger        *zap.Logger
 	upgrader      websocket.Upgrader
-	pusher        ChatPusher // optional
+	pusher        ChatPusher            // optional
+	friends       message.FriendChecker // optional
+}
+
+// WithFriendChecker keeps typing and reading from being shown to people who are no longer
+// friends (one may have blocked the other).
+func (h *WSHandler) WithFriendChecker(f message.FriendChecker) *WSHandler {
+	h.friends = f
+	return h
+}
+
+// apart says whether two people are known not to be friends. As with messages, an outage of
+// user-api changes nothing.
+func (h *WSHandler) apart(ctx context.Context, a, b string) bool {
+	if h.friends == nil {
+		return false
+	}
+	ok, err := h.friends.AreFriends(ctx, a, b)
+	return err == nil && !ok
 }
 
 // WithChatPusher enables pushes to recipients who have no open connection.
@@ -288,6 +306,9 @@ func (h *WSHandler) handleTyping(ctx context.Context, client *ws.Client, incomin
 			zap.Error(err))
 		return
 	}
+	if h.apart(ctx, client.UserID, otherID) {
+		return
+	}
 	h.hub.BroadcastJSON(otherID, ws.TypingEvent{
 		Type:           "typing",
 		ConversationID: incoming.ConversationID,
@@ -322,12 +343,14 @@ func (h *WSHandler) handleRead(ctx context.Context, client *ws.Client, incoming 
 			zap.Error(err))
 		return
 	}
-	h.hub.BroadcastJSON(otherID, ws.ReadReceiptEvent{
-		Type:              "read_receipt",
-		ConversationID:    incoming.ConversationID,
-		LastReadMessageID: lastID,
-		ReaderID:          client.UserID,
-	})
+	if !h.apart(ctx, client.UserID, otherID) {
+		h.hub.BroadcastJSON(otherID, ws.ReadReceiptEvent{
+			Type:              "read_receipt",
+			ConversationID:    incoming.ConversationID,
+			LastReadMessageID: lastID,
+			ReaderID:          client.UserID,
+		})
+	}
 
 	// Broadcast updated unread counts back to the reader (their count for this conversation is now 0)
 	totalUnread, _ := h.msgRepo.CountTotalUnreadForUser(ctx, client.UserID)
